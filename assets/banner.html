@@ -1,0 +1,121 @@
+<!doctype html>
+<meta charset="utf-8">
+<style>
+  :root{
+    --ink:#111827;        /* 이력서 --title */
+    --accent:#2563EB;     /* 이력서 --accent */
+    --curve:#60A5FA;
+    --paper:#F9FAFB;      /* 이력서 --bg-sub, 다크 위 텍스트로 재사용 */
+    --muted:#9CA3AF;
+    --line:rgba(255,255,255,.07);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:1600px;height:500px}
+  body{
+    background:
+      radial-gradient(120% 140% at 78% 30%, #16213A 0%, var(--ink) 58%);
+    font-family:"Avenir Next","Apple SD Gothic Neo",-apple-system,sans-serif;
+    position:relative; overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+  svg.plot{position:absolute; inset:0; width:1600px; height:500px}
+
+  .content{position:absolute; left:88px; top:0; height:500px;
+           display:flex; flex-direction:column; justify-content:center; gap:0}
+
+  .name{display:flex; align-items:baseline; gap:16px}
+  .name .ko{font-family:"Apple SD Gothic Neo",sans-serif; font-weight:700;
+            font-size:54px; color:var(--paper); letter-spacing:-1px}
+  .name .en{font-size:22px; font-weight:500; color:var(--muted); letter-spacing:.3px}
+
+  .role{font-size:42px; font-weight:600; color:var(--paper);
+        letter-spacing:-.6px; margin-top:12px}
+  .role .x{color:var(--accent); font-weight:500; margin:0 6px; font-size:38px}
+
+  .bg{font-family:"Apple SD Gothic Neo",sans-serif; font-size:17px; font-weight:400;
+      color:var(--muted); margin-top:16px; letter-spacing:-.2px}
+
+  .rule{width:432px; height:1px; background:linear-gradient(90deg,
+        rgba(37,99,235,.9), rgba(255,255,255,.10) 70%, transparent);
+        margin:26px 0 20px}
+
+  .stack{font-family:"SF Mono",Menlo,monospace; font-size:15px;
+         color:#CBD5E1; letter-spacing:.2px}
+  .stack .dot{color:var(--accent); margin:0 9px}
+
+  .links{font-family:"SF Mono",Menlo,monospace; font-size:14px;
+         color:var(--muted); margin-top:12px; letter-spacing:.1px}
+  .links .dot{color:#475569; margin:0 10px}
+</style>
+
+<svg class="plot" viewBox="0 0 1600 500">
+  <defs>
+    <linearGradient id="cg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#60A5FA" stop-opacity=".15"/>
+      <stop offset=".55" stop-color="#60A5FA" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#93C5FD" stop-opacity=".95"/>
+    </linearGradient>
+    <linearGradient id="fg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2563EB" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#2563EB" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g id="grid"></g>
+  <path id="fill" fill="url(#fg)"/>
+  <path id="curve" fill="none" stroke="url(#cg)" stroke-width="3.5" stroke-linecap="round"/>
+  <g id="anno"></g>
+</svg>
+
+<div class="content">
+  <div class="name"><span class="ko">김찬영</span><span class="en">Chanyoung Kim</span></div>
+  <div class="role">Bio<span class="x">×</span>AI Engineer</div>
+  <div class="bg">생화학 석사 · CAR-T 세포치료제 연구 · SCI(E) 공동 1저자</div>
+  <div class="rule"></div>
+  <div class="stack">LangGraph<span class="dot">·</span>RAG<span class="dot">·</span>FastAPI<span class="dot">·</span>PostgreSQL<span class="dot">·</span>AWS</div>
+  <div class="links">github.com/Chyoung812<span class="dot">·</span>chyoung812.github.io</div>
+</div>
+
+<script>
+// qPCR 증폭 곡선 = 시그모이드. 플롯 영역만 우측에 배치.
+const X0=772, X1=1468, YB=396, YT=110;     // 플롯 경계 (우측 여백 132px)
+const cyc=c=>X0+(c/45)*(X1-X0);            // 사이클 → x
+const sig=c=>1/(1+Math.exp(-(c-27.5)/2.6));// 증폭 함수
+const val=v=>YB-v*(YB-YT);                 // 형광값 → y
+
+const g=document.getElementById('grid');
+const ns='http://www.w3.org/2000/svg';
+const mk=(t,a)=>{const e=document.createElementNS(ns,t);
+  for(const k in a)e.setAttribute(k,a[k]);return e};
+
+// 그리드
+for(let c=0;c<=45;c+=5) g.appendChild(mk('line',
+  {x1:cyc(c),y1:YT-16,x2:cyc(c),y2:YB,stroke:'rgba(255,255,255,.06)','stroke-width':1}));
+for(let v=0;v<=1.001;v+=.25) g.appendChild(mk('line',
+  {x1:X0,y1:val(v),x2:X1,y2:val(v),stroke:'rgba(255,255,255,.06)','stroke-width':1}));
+// 베이스라인
+g.appendChild(mk('line',{x1:X0,y1:YB,x2:X1,y2:YB,stroke:'rgba(255,255,255,.16)','stroke-width':1}));
+
+// 곡선
+let d='',pts=[];
+for(let c=0;c<=45;c+=.5){const p=[cyc(c),val(sig(c))];pts.push(p);d+=(d?'L':'M')+p[0]+' '+p[1]}
+document.getElementById('curve').setAttribute('d',d);
+document.getElementById('fill').setAttribute('d',d+`L${X1} ${YB}L${X0} ${YB}Z`);
+
+// Ct 임계선 + 교차점 — 이게 성장 그래프가 아니라 qPCR 리드아웃임을 말해줌
+const a=document.getElementById('anno');
+const THR=.16, yT=val(THR);
+const ctC=27.5-2.6*Math.log(1/THR-1), xT=cyc(ctC);
+a.appendChild(mk('line',{x1:X0,y1:yT,x2:X1,y2:yT,stroke:'#2563EB',
+  'stroke-width':1.5,'stroke-dasharray':'5 5','opacity':.65}));
+a.appendChild(mk('line',{x1:xT,y1:yT,x2:xT,y2:YB,stroke:'#60A5FA',
+  'stroke-width':1,'stroke-dasharray':'3 4','opacity':.5}));
+a.appendChild(mk('circle',{cx:xT,cy:yT,r:4.5,fill:'#93C5FD'}));
+
+const txt=(x,y,s,o,sz,anc)=>{const t=mk('text',{x:x,y:y,fill:'#93C5FD','fill-opacity':o,
+  'font-family':'SF Mono, Menlo, monospace','font-size':sz||11,'text-anchor':anc||'start'});
+  t.textContent=s;a.appendChild(t)};
+txt(xT-11,yT-10,'Ct',.9,13,'end');
+txt(X1,yT-9,'threshold',.42,11,'end');
+for(let c=10;c<=40;c+=10) txt(cyc(c),YB+20,String(c),.34,11,'middle');
+txt(X1,YB+20,'cycles',.34,11,'end');
+</script>
